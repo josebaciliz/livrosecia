@@ -1,0 +1,1312 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Livros & CIA — Sistema de Gestão</title>
+<style>
+  :root {
+    --bg:#f5f5f4; --surface:#ffffff; --border:#e2e2e0;
+    --sidebar:#1c1c1c; --accent:#4a7c59; --accent2:#6b9e7a;
+    --text:#1a1a1a; --muted:#737373; --danger:#c0392b;
+    --warn:#e67e22; --radius:6px; --shadow:0 1px 4px rgba(0,0,0,.08);
+    --font:'Segoe UI',system-ui,-apple-system,sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:var(--font);background:var(--bg);color:var(--text);display:flex;height:100vh;overflow:hidden;font-size:14px;}
+
+  /* SIDEBAR */
+  .sidebar{width:230px;min-width:230px;background:var(--sidebar);color:#d4d4d4;display:flex;flex-direction:column;flex-shrink:0;}
+  .brand{padding:28px 20px 22px;border-bottom:1px solid #333;}
+  .brand-name{font-size:1.15rem;font-weight:700;color:#fff;letter-spacing:.3px;}
+  .brand-sub{font-size:.72rem;color:#888;margin-top:2px;text-transform:uppercase;letter-spacing:.8px;}
+  .nav{flex:1;padding:12px 0;list-style:none;}
+  .nav li{display:flex;align-items:center;gap:10px;padding:11px 20px;cursor:pointer;font-size:.85rem;font-weight:500;color:#aaa;transition:background .15s,color .15s;border-left:3px solid transparent;}
+  .nav li:hover{background:#2a2a2a;color:#ddd;}
+  .nav li.active{background:#2a2a2a;color:#fff;border-left-color:var(--accent2);}
+  .nav li svg{width:15px;height:15px;flex-shrink:0;opacity:.7;}
+  .nav li.active svg{opacity:1;}
+  .sidebar-footer{padding:18px 20px;border-top:1px solid #333;font-size:.78rem;color:#777;line-height:1.7;}
+  .sidebar-footer strong{color:#bbb;}
+  .badge-role{display:inline-block;font-size:.68rem;padding:1px 7px;border-radius:20px;background:#2d4a35;color:var(--accent2);font-weight:600;letter-spacing:.3px;margin-top:2px;}
+  .badge-role.operator{background:#2d2d2d;color:#999;}
+  .logout-btn{display:inline-block;margin-top:12px;color:#888;font-size:.78rem;cursor:pointer;text-decoration:none;transition:color .15s;}
+  .logout-btn:hover{color:#e88;}
+
+  /* MAIN */
+  .main{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+  .topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:16px 28px;display:flex;justify-content:space-between;align-items:center;}
+  .page-title{font-size:1.05rem;font-weight:700;color:var(--text);}
+  .clock{font-size:.85rem;color:var(--muted);font-variant-numeric:tabular-nums;}
+  .content{flex:1;overflow-y:auto;padding:24px 28px;}
+
+  /* CARDS */
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:22px;margin-bottom:20px;box-shadow:var(--shadow);}
+  .card-title{font-size:.9rem;font-weight:700;color:var(--text);margin-bottom:16px;}
+
+  /* TABLES */
+  table{width:100%;border-collapse:collapse;}
+  th{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);padding:9px 12px;text-align:left;border-bottom:2px solid var(--border);background:#fafaf9;}
+  td{padding:10px 12px;border-bottom:1px solid var(--border);font-size:.84rem;vertical-align:middle;}
+  tr:last-child td{border-bottom:none;}
+  tr:hover td{background:#f9f9f8;}
+  .stock-low{color:var(--danger);font-weight:700;}
+
+  /* FORMS */
+  .form-row{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;}
+  .form-group{display:flex;flex-direction:column;gap:4px;}
+  .form-group.grow{flex:1;}
+  label{font-size:.72rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;}
+  input[type=text],input[type=number],input[type=password],select,textarea{
+    padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius);
+    font-size:.84rem;font-family:var(--font);outline:none;width:100%;transition:border-color .15s;
+  }
+  input:focus,select:focus,textarea:focus{border-color:var(--accent2);}
+
+  /* BUTTONS */
+  .btn{padding:8px 16px;border:none;border-radius:var(--radius);font-size:.82rem;font-weight:700;cursor:pointer;font-family:var(--font);transition:filter .15s,opacity .15s;white-space:nowrap;}
+  .btn:hover{filter:brightness(1.08);}
+  .btn:disabled{opacity:.45;cursor:not-allowed;}
+  .btn-primary{background:var(--sidebar);color:#fff;}
+  .btn-accent{background:var(--accent);color:#fff;}
+  .btn-danger{background:var(--danger);color:#fff;}
+  .btn-warn{background:var(--warn);color:#fff;}
+  .btn-ghost{background:transparent;border:1px solid var(--border);color:var(--text);}
+  .btn-sm{padding:5px 10px;font-size:.76rem;}
+  .btn-icon{padding:5px 8px;display:inline-flex;align-items:center;gap:5px;}
+
+  /* EDIT BUTTON */
+  .btn-edit{background:#f0f5ff;border:1px solid #c5d5f0;color:#3a5fa0;border-radius:var(--radius);padding:5px 9px;font-size:.76rem;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:4px;transition:background .15s;}
+  .btn-edit:hover{background:#dce9ff;}
+  .btn-pdf{background:#fff8f0;border:1px solid #f0d5b0;color:#a06030;border-radius:var(--radius);padding:5px 9px;font-size:.76rem;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:4px;transition:background .15s;}
+  .btn-pdf:hover{background:#ffeedd;}
+
+  /* TOTALS */
+  .total-display{background:#f0f5f1;border:1px solid #c8dece;border-radius:var(--radius);padding:14px 18px;text-align:right;margin:14px 0;}
+  .total-label{font-size:.72rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;}
+  .total-value{font-size:1.7rem;font-weight:800;color:var(--accent);margin-top:2px;}
+
+  /* METRICS */
+  .metrics-row{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:20px;}
+  .metric{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;border-left:3px solid var(--accent);}
+  .metric.m2{border-left-color:#5b8c5a;}
+  .metric.m3{border-left-color:#888;}
+  .metric-label{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);}
+  .metric-value{font-size:1.6rem;font-weight:800;color:var(--text);margin-top:4px;}
+
+  /* TABS (inner) */
+  .tab-pane{display:none;}
+  .tab-pane.active{display:block;animation:fadeIn .2s ease;}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+  /* INNER TABS (sub-tabs inside sections) */
+  .inner-tabs{display:flex;gap:0;border-bottom:2px solid var(--border);margin-bottom:18px;}
+  .inner-tab{padding:9px 18px;font-size:.82rem;font-weight:700;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;transition:color .15s;}
+  .inner-tab:hover{color:var(--text);}
+  .inner-tab.active{color:var(--accent);border-bottom-color:var(--accent);}
+
+  /* FILTER BAR */
+  .filter-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px;padding:14px 16px;background:#fafaf9;border:1px solid var(--border);border-radius:var(--radius);}
+  .filter-bar label{font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;white-space:nowrap;}
+  .filter-bar input,.filter-bar select{min-width:120px;flex:1;}
+  .filter-group{display:flex;flex-direction:column;gap:4px;min-width:100px;}
+  .filter-group.grow{flex:2;}
+
+  /* PDV GRID */
+  .pdv-grid{display:grid;grid-template-columns:1.5fr 1fr;gap:20px;}
+
+  /* BOOK CARD GRID */
+  .book-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px;margin-top:4px;}
+  .book-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;cursor:pointer;transition:box-shadow .15s,transform .1s;position:relative;}
+  .book-card:hover{box-shadow:0 4px 16px rgba(0,0,0,.12);transform:translateY(-2px);}
+  .book-cover{width:100%;aspect-ratio:3/4;object-fit:cover;background:#f0ede8;display:flex;align-items:center;justify-content:center;}
+  .book-cover-placeholder{width:100%;aspect-ratio:3/4;background:linear-gradient(135deg,#e8f0eb,#d4e8da);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:2rem;color:#8ab89a;}
+  .book-card-info{padding:10px 12px 12px;}
+  .book-card-title{font-size:.78rem;font-weight:700;line-height:1.3;color:var(--text);}
+  .book-card-author{font-size:.7rem;color:var(--muted);margin-top:2px;}
+  .book-card-price{font-size:.82rem;font-weight:800;color:var(--accent);margin-top:6px;}
+  .book-card-stock{font-size:.7rem;color:var(--muted);margin-top:2px;}
+  .book-card-stock.low{color:var(--danger);font-weight:700;}
+  .book-card-add{width:100%;margin-top:8px;padding:6px;font-size:.76rem;background:var(--sidebar);color:#fff;border:none;border-radius:4px;cursor:pointer;font-weight:700;transition:background .15s;}
+  .book-card-add:hover{background:var(--accent);}
+  .book-card-add:disabled{opacity:.4;cursor:not-allowed;background:#aaa;}
+  .book-cover-img{width:100%;aspect-ratio:3/4;object-fit:cover;}
+
+  /* CART IMPROVED */
+  .cart-item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);}
+  .cart-item:last-child{border-bottom:none;}
+  .cart-item-cover{width:36px;height:48px;object-fit:cover;border-radius:3px;background:#eee;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:1rem;}
+  .cart-item-info{flex:1;min-width:0;}
+  .cart-item-title{font-size:.8rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .cart-item-price{font-size:.75rem;color:var(--muted);}
+  .cart-qty-ctrl{display:flex;align-items:center;gap:5px;flex-shrink:0;}
+  .cart-qty-btn{width:24px;height:24px;border:1px solid var(--border);background:var(--bg);border-radius:4px;cursor:pointer;font-size:.9rem;font-weight:700;display:flex;align-items:center;justify-content:center;transition:background .15s;}
+  .cart-qty-btn:hover{background:#e8e8e8;}
+  .cart-qty-num{font-size:.82rem;font-weight:700;min-width:20px;text-align:center;}
+  .cart-item-sub{font-size:.8rem;font-weight:700;color:var(--accent);flex-shrink:0;min-width:56px;text-align:right;}
+  .cart-remove{background:none;border:none;cursor:pointer;color:#ccc;font-size:1rem;padding:0 2px;transition:color .15s;}
+  .cart-remove:hover{color:var(--danger);}
+  .cart-empty{padding:32px 0;text-align:center;color:var(--muted);font-size:.84rem;}
+
+  /* SEARCH */
+  .search-wrap{margin-bottom:14px;}
+  .search-wrap input{max-width:340px;}
+  .action-row{display:flex;gap:10px;margin-top:14px;}
+
+  /* MARK TAG */
+  .mark-tag{display:inline-block;padding:2px 8px;background:#e8f0eb;color:var(--accent);border-radius:20px;font-size:.75rem;font-weight:600;}
+
+  /* TOAST */
+  #toast{position:fixed;bottom:24px;right:24px;z-index:9999;background:#1c1c1c;color:#fff;padding:12px 20px;border-radius:var(--radius);font-size:.84rem;font-weight:500;box-shadow:0 4px 20px rgba(0,0,0,.25);transform:translateY(10px);opacity:0;pointer-events:none;transition:all .25s ease;max-width:360px;}
+  #toast.show{transform:translateY(0);opacity:1;}
+  #toast.error{border-left:3px solid var(--danger);}
+  #toast.success{border-left:3px solid var(--accent);}
+
+  /* MODAL */
+  .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:8000;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s;}
+  .modal-backdrop.open{opacity:1;pointer-events:all;}
+  .modal{background:var(--surface);border-radius:var(--radius);padding:30px;width:100%;max-width:520px;box-shadow:0 8px 40px rgba(0,0,0,.25);max-height:90vh;overflow-y:auto;}
+  .modal h3{font-size:1rem;margin-bottom:6px;}
+  .modal p{font-size:.83rem;color:var(--muted);margin-bottom:16px;}
+  .modal-actions{display:flex;gap:10px;margin-top:20px;justify-content:flex-end;}
+  .modal-field{margin-bottom:14px;}
+  .modal-field label{display:block;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);margin-bottom:5px;}
+  .modal-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+
+  /* COVER UPLOAD */
+  .cover-upload-zone{border:2px dashed var(--border);border-radius:var(--radius);padding:20px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s;background:#fafaf9;}
+  .cover-upload-zone:hover{border-color:var(--accent2);background:#f0f5f1;}
+  .cover-upload-zone input[type=file]{display:none;}
+  .cover-preview-thumb{width:80px;height:106px;object-fit:cover;border-radius:4px;border:1px solid var(--border);}
+
+  /* LOGIN */
+  #login-screen{position:fixed;inset:0;background:#f5f5f4;display:flex;align-items:center;justify-content:center;z-index:9999;}
+  .login-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:40px;width:360px;box-shadow:0 4px 24px rgba(0,0,0,.1);}
+  .login-logo{font-size:1.3rem;font-weight:800;color:var(--text);margin-bottom:4px;}
+  .login-sub{font-size:.78rem;color:var(--muted);margin-bottom:28px;}
+  .login-err{background:#fef2f2;color:var(--danger);border:1px solid #fca5a5;border-radius:var(--radius);padding:9px 12px;font-size:.82rem;margin-bottom:16px;display:none;}
+  .login-field{margin-bottom:16px;}
+  .login-field label{display:block;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);margin-bottom:5px;}
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar{width:6px;height:6px;}
+  ::-webkit-scrollbar-track{background:transparent;}
+  ::-webkit-scrollbar-thumb{background:#ccc;border-radius:3px;}
+
+  /* COVER IMG in inv table */
+  .inv-cover{width:32px;height:42px;object-fit:cover;border-radius:3px;border:1px solid var(--border);}
+  .inv-cover-ph{width:32px;height:42px;background:#e8f0eb;border-radius:3px;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:.9rem;}
+
+  /* VIEW TOGGLE */
+  .view-toggle{display:flex;gap:4px;background:#f0f0ef;border-radius:var(--radius);padding:3px;}
+  .view-toggle-btn{padding:4px 10px;border:none;border-radius:4px;background:transparent;cursor:pointer;font-size:.78rem;color:var(--muted);font-weight:700;transition:background .15s,color .15s;}
+  .view-toggle-btn.active{background:#fff;color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.1);}
+
+  /* PAYMENT SECTION */
+  .payment-select{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px;}
+  .pay-opt{border:2px solid var(--border);border-radius:var(--radius);padding:8px 6px;text-align:center;cursor:pointer;font-size:.75rem;font-weight:700;color:var(--muted);transition:border-color .15s,color .15s,background .15s;}
+  .pay-opt:hover{border-color:var(--accent2);color:var(--accent);}
+  .pay-opt.selected{border-color:var(--accent);background:#f0f5f1;color:var(--accent);}
+  .pay-opt-icon{font-size:1.2rem;display:block;margin-bottom:3px;}
+  .cart-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
+  .cart-count-badge{background:var(--accent);color:#fff;border-radius:20px;font-size:.7rem;font-weight:800;padding:2px 7px;}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="login-logo">Livros &amp; CIA</div>
+    <div class="login-sub">Sistema de Gestão — Acesso Restrito</div>
+    <div class="login-err" id="login-err">Usuário ou senha incorretos.</div>
+    <div class="login-field">
+      <label>Usuário</label>
+      <input type="text" id="luser" placeholder="ex: admin" autocomplete="username">
+    </div>
+    <div class="login-field">
+      <label>Senha</label>
+      <input type="password" id="lpass" placeholder="••••••" autocomplete="current-password">
+    </div>
+    <button class="btn btn-primary" style="width:100%;padding:11px;font-size:.9rem;margin-top:4px" onclick="doLogin()">Entrar</button>
+    <div style="margin-top:16px;font-size:.73rem;color:#aaa;text-align:center">Admin padrão: <strong>admin</strong> / <strong>adm123</strong></div>
+  </div>
+</div>
+
+<!-- APP -->
+<nav class="sidebar">
+  <div class="brand">
+    <div class="brand-name">Livros &amp; CIA</div>
+    <div class="brand-sub">Gestão de Livraria</div>
+  </div>
+  <ul class="nav" id="nav-menu">
+    <li class="active" onclick="switchTab('pdv',this)" data-tab="pdv">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-1.4 5.6A1 1 0 007 20h10m-10 0a2 2 0 100 4 2 2 0 000-4zm10 0a2 2 0 100 4 2 2 0 000-4z"/></svg>
+      PDV — Vendas
+    </li>
+    <li class="admin-only" onclick="switchTab('estoque',this)" data-tab="estoque" style="display:none">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 7H4a2 2 0 00-2 2v10a2 2 0 002 2h16a2 2 0 002-2V9a2 2 0 00-2-2zM16 21V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v16"/></svg>
+      Estoque
+    </li>
+    <li class="admin-only" onclick="switchTab('financeiro',this)" data-tab="financeiro" style="display:none">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/><line x1="12" y1="12" x2="12" y2="16"/><line x1="10" y1="14" x2="14" y2="14"/></svg>
+      Financeiro
+    </li>
+    <li class="admin-only" onclick="switchTab('usuarios',this)" data-tab="usuarios" style="display:none">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+      Equipe
+    </li>
+  </ul>
+  <div class="sidebar-footer">
+    Operador<br>
+    <strong id="sf-user">—</strong>
+    <div id="sf-badge" class="badge-role">—</div>
+    <br>
+    <span class="logout-btn" onclick="doLogout()">↩ Sair do sistema</span>
+  </div>
+</nav>
+
+<main class="main">
+  <div class="topbar">
+    <div class="page-title" id="page-title">PDV — Ponto de Venda</div>
+    <div class="clock" id="clock">00:00:00</div>
+  </div>
+  <div class="content">
+
+    <!-- PDV -->
+    <div id="pdv" class="tab-pane active">
+      <div class="pdv-grid">
+        <!-- Catálogo -->
+        <div class="card" style="overflow:hidden;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+            <div class="card-title" style="margin-bottom:0">Catálogo</div>
+            <div class="view-toggle" id="pdv-view-toggle">
+              <button class="view-toggle-btn" onclick="setPDVView('grid')" id="vt-grid">⊞ Grade</button>
+              <button class="view-toggle-btn active" onclick="setPDVView('list')" id="vt-list">☰ Lista</button>
+            </div>
+          </div>
+
+          <!-- Filtros PDV -->
+          <div class="filter-bar">
+            <div class="filter-group grow">
+              <label>Buscar</label>
+              <input type="text" id="search-pdv" placeholder="Título ou autor…" oninput="renderPDV()">
+            </div>
+            <div class="filter-group" style="min-width:90px;">
+              <label>Ordenar</label>
+              <select id="pdv-sort" onchange="renderPDV()">
+                <option value="">Padrão</option>
+                <option value="az">A → Z</option>
+                <option value="za">Z → A</option>
+                <option value="price-asc">Menor preço</option>
+                <option value="price-desc">Maior preço</option>
+                <option value="stock">Estoque</option>
+              </select>
+            </div>
+            <div class="filter-group" style="min-width:80px;">
+              <label>Filtrar</label>
+              <select id="pdv-filter" onchange="renderPDV()">
+                <option value="">Todos</option>
+                <option value="avail">Disponíveis</option>
+                <option value="low">Estoque baixo</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Vista lista -->
+          <div id="pdv-list-view">
+            <table>
+              <thead><tr><th>Capa</th><th>Título / Autor</th><th>Preço</th><th>Disp.</th><th></th></tr></thead>
+              <tbody id="pdv-list"></tbody>
+            </table>
+          </div>
+
+          <!-- Vista grade -->
+          <div id="pdv-grid-view" style="display:none;">
+            <div class="book-grid" id="pdv-grid-items"></div>
+          </div>
+
+        </div>
+
+        <!-- CARRINHO MELHORADO -->
+        <div class="card" style="display:flex;flex-direction:column;max-height:calc(100vh - 130px);">
+          <div class="cart-header">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span style="font-size:.9rem;font-weight:700">Carrinho</span>
+              <span class="cart-count-badge" id="cart-badge">0</span>
+            </div>
+            <button class="btn btn-sm" style="background:#fef2f2;color:var(--danger);border:1px solid #fca5a5;font-size:.72rem;" onclick="clearCart()">Limpar</button>
+          </div>
+
+          <div id="cart-items-container" style="flex:1;overflow-y:auto;min-height:80px;">
+            <div class="cart-empty" id="cart-empty">
+              <div style="font-size:2rem;margin-bottom:8px;">🛒</div>
+              Nenhum item adicionado
+            </div>
+            <div id="cart-items-list"></div>
+          </div>
+
+          <div style="margin-top:12px;border-top:1px solid var(--border);padding-top:12px;">
+            <div style="display:flex;justify-content:space-between;font-size:.78rem;color:var(--muted);margin-bottom:4px;">
+              <span>Subtotal</span>
+              <span id="cart-subtotal">R$ 0,00</span>
+            </div>
+            <div class="total-display" style="margin:10px 0;">
+              <div class="total-label">Total da venda</div>
+              <div class="total-value">R$ <span id="cart-total">0,00</span></div>
+            </div>
+
+            <!-- PAGAMENTO -->
+            <div style="margin-bottom:12px;">
+              <div style="font-size:.72rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-bottom:6px;">Forma de Pagamento</div>
+              <div class="payment-select" id="payment-select">
+                <div class="pay-opt selected" onclick="selectPayment('dinheiro',this)" data-pay="dinheiro">
+                  <span class="pay-opt-icon">💵</span>Dinheiro
+                </div>
+                <div class="pay-opt" onclick="selectPayment('cartao',this)" data-pay="cartao">
+                  <span class="pay-opt-icon">💳</span>Cartão
+                </div>
+                <div class="pay-opt" onclick="selectPayment('pix',this)" data-pay="pix">
+                  <span class="pay-opt-icon">⚡</span>PIX
+                </div>
+              </div>
+              <div id="change-row" style="display:flex;gap:8px;margin-top:8px;align-items:center;">
+                <div class="form-group grow" style="margin:0;">
+                  <label>Valor recebido (R$)</label>
+                  <input type="number" id="cash-received" step="0.01" min="0" placeholder="0,00" oninput="calcChange()">
+                </div>
+                <div style="text-align:right;min-width:80px;">
+                  <div style="font-size:.68rem;color:var(--muted);text-transform:uppercase;font-weight:700">Troco</div>
+                  <div style="font-size:1.1rem;font-weight:800;color:var(--accent)" id="change-val">R$ 0,00</div>
+                </div>
+              </div>
+            </div>
+
+            <button class="btn btn-accent" style="width:100%;padding:11px;font-size:.9rem;font-weight:800;" onclick="finalizeSale()">✓ Finalizar Venda</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ESTOQUE -->
+    <div id="estoque" class="tab-pane">
+      <!-- Abas internas do estoque -->
+      <div class="inner-tabs">
+        <div class="inner-tab active" onclick="switchInnerTab('est-cadastrar',this)">+ Cadastrar Título</div>
+        <div class="inner-tab" onclick="switchInnerTab('est-inventario',this)">📋 Inventário</div>
+        <div class="inner-tab" onclick="switchInnerTab('est-visual',this)">🖼 Visualização</div>
+      </div>
+
+      <!-- ABA: Cadastrar -->
+      <div id="est-cadastrar" class="inner-pane" style="display:block;">
+        <div class="card">
+          <div class="card-title">Cadastrar Novo Título</div>
+          <div class="form-row" style="margin-bottom:14px;">
+            <div class="form-group grow"><label>Título</label><input type="text" id="new-title"></div>
+            <div class="form-group grow"><label>Autor</label><input type="text" id="new-author"></div>
+          </div>
+          <div class="form-row" style="margin-bottom:14px;">
+            <div class="form-group" style="width:110px"><label>Preço (R$)</label><input type="number" id="new-price" step="0.01" min="0"></div>
+            <div class="form-group" style="width:100px"><label>Estoque</label><input type="number" id="new-stock" min="0"></div>
+            <div class="form-group grow"><label>Gênero</label>
+              <select id="new-genre">
+                <option value="">Sem categoria</option>
+                <option>Ciências Exatas</option><option>Ciências Humanas</option>
+                <option>Literatura</option><option>Tecnologia</option>
+                <option>Gestão</option><option>Saúde</option><option>Outro</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row" style="margin-bottom:14px;">
+            <div class="form-group grow">
+              <label>Capa do Livro (imagem)</label>
+              <div class="cover-upload-zone" id="new-cover-zone" onclick="document.getElementById('new-cover-input').click()">
+                <input type="file" id="new-cover-input" accept="image/*" onchange="previewNewCover(event)">
+                <div id="new-cover-preview-wrap">
+                  <div style="font-size:2rem;margin-bottom:6px;">📖</div>
+                  <div style="font-size:.78rem;color:var(--muted);">Clique para selecionar a capa<br><span style="font-size:.7rem;opacity:.7;">JPG, PNG, WEBP</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <button class="btn btn-primary" onclick="addBook()">Cadastrar Título</button>
+        </div>
+      </div>
+
+      <!-- ABA: Inventário -->
+      <div id="est-inventario" class="inner-pane" style="display:none;">
+        <div class="card">
+          <div class="card-title">Inventário</div>
+          <div class="filter-bar" style="margin-bottom:12px;">
+            <div class="filter-group grow">
+              <label>Buscar</label>
+              <input type="text" id="inv-search" placeholder="Título ou autor…" oninput="loadInventoryTab()">
+            </div>
+            <div class="filter-group">
+              <label>Gênero</label>
+              <select id="inv-genre-filter" onchange="loadInventoryTab()">
+                <option value="">Todos</option>
+                <option>Ciências Exatas</option><option>Ciências Humanas</option>
+                <option>Literatura</option><option>Tecnologia</option>
+                <option>Gestão</option><option>Saúde</option><option>Outro</option>
+              </select>
+            </div>
+            <div class="filter-group">
+              <label>Estoque</label>
+              <select id="inv-stock-filter" onchange="loadInventoryTab()">
+                <option value="">Todos</option>
+                <option value="ok">Normal</option>
+                <option value="low">Baixo (≤3)</option>
+                <option value="zero">Zerado</option>
+              </select>
+            </div>
+          </div>
+          <table>
+            <thead><tr><th>Capa</th><th>#</th><th>Título</th><th>Autor</th><th>Gênero</th><th>Preço (R$)</th><th>Estoque</th><th style="text-align:center">Ações</th></tr></thead>
+            <tbody id="inv-list"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ABA: Visualização (vitrine) -->
+      <div id="est-visual" class="inner-pane" style="display:none;">
+        <div class="card">
+          <div class="card-title">Vitrine do Acervo</div>
+          <div class="filter-bar" style="margin-bottom:12px;">
+            <div class="filter-group grow">
+              <label>Buscar</label>
+              <input type="text" id="vis-search" placeholder="Título ou autor…" oninput="renderVisual()">
+            </div>
+            <div class="filter-group">
+              <label>Gênero</label>
+              <select id="vis-genre" onchange="renderVisual()">
+                <option value="">Todos</option>
+                <option>Ciências Exatas</option><option>Ciências Humanas</option>
+                <option>Literatura</option><option>Tecnologia</option>
+                <option>Gestão</option><option>Saúde</option><option>Outro</option>
+              </select>
+            </div>
+          </div>
+          <div class="book-grid" id="vis-grid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FINANCEIRO -->
+    <div id="financeiro" class="tab-pane">
+      <div class="card">
+        <div class="card-title">Caixa Atual</div>
+        <div class="metrics-row">
+          <div class="metric m1">
+            <div class="metric-label">Vendas em Aberto</div>
+            <div class="metric-value" id="m-count">0</div>
+          </div>
+          <div class="metric m2">
+            <div class="metric-label">Faturamento (R$)</div>
+            <div class="metric-value" id="m-rev">0,00</div>
+          </div>
+          <div class="metric m3">
+            <div class="metric-label">Status do Caixa</div>
+            <div class="metric-value" style="font-size:1rem;color:var(--accent);margin-top:8px">● Operando</div>
+          </div>
+        </div>
+        <button class="btn btn-accent" style="padding:10px 22px" onclick="openCloseModal()">Fechar Caixa</button>
+      </div>
+      <div class="card">
+        <div class="card-title">Histórico de Fechamentos</div>
+        <table>
+          <thead><tr><th>Data / Hora</th><th>Vendas</th><th>Faturamento Total</th><th>Pagamento</th><th>Responsável</th><th>Relatório</th></tr></thead>
+          <tbody id="hist-list"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- USUÁRIOS -->
+    <div id="usuarios" class="tab-pane">
+      <div class="card" style="max-width:480px">
+        <div class="card-title">Criar Conta de Atendente</div>
+        <p style="font-size:.8rem;color:var(--muted);margin-bottom:20px">Novos atendentes têm acesso exclusivo ao módulo de PDV.</p>
+        <div class="form-group" style="margin-bottom:14px">
+          <label>Nome de usuário</label>
+          <input type="text" id="new-uname" placeholder="ex: joao.silva">
+        </div>
+        <div class="form-group" style="margin-bottom:20px">
+          <label>Senha</label>
+          <input type="text" id="new-upass" placeholder="Defina uma senha">
+        </div>
+        <button class="btn btn-primary" style="width:100%;padding:11px" onclick="createUser()">Criar Conta</button>
+      </div>
+      <div class="card" style="max-width:480px">
+        <div class="card-title">Usuários Cadastrados</div>
+        <table>
+          <thead><tr><th>Usuário</th><th>Nível</th></tr></thead>
+          <tbody id="users-list"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div><!-- .content -->
+</main>
+
+<!-- MODAL FECHAMENTO DE CAIXA -->
+<div class="modal-backdrop" id="close-modal">
+  <div class="modal">
+    <h3>Confirmar Fechamento de Caixa</h3>
+    <p id="close-modal-body">Ao confirmar, todas as vendas em aberto serão consolidadas no relatório. Essa ação não pode ser desfeita.</p>
+    <div class="modal-actions">
+      <button class="btn" style="background:#eee;color:#333" onclick="closeModal('close-modal')">Cancelar</button>
+      <button class="btn btn-accent" onclick="closeRegister()">Confirmar Fechamento</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL EDITAR LIVRO -->
+<div class="modal-backdrop" id="edit-modal">
+  <div class="modal">
+    <h3>✏️ Editar Registro</h3>
+    <p>Altere as informações do título abaixo.</p>
+    <input type="hidden" id="edit-id">
+    <div class="modal-grid" style="margin-bottom:12px;">
+      <div class="modal-field">
+        <label>Título</label>
+        <input type="text" id="edit-title">
+      </div>
+      <div class="modal-field">
+        <label>Autor</label>
+        <input type="text" id="edit-author">
+      </div>
+    </div>
+    <div class="modal-grid" style="margin-bottom:12px;">
+      <div class="modal-field">
+        <label>Preço (R$)</label>
+        <input type="number" id="edit-price" step="0.01" min="0">
+      </div>
+      <div class="modal-field">
+        <label>Estoque</label>
+        <input type="number" id="edit-stock" min="0">
+      </div>
+    </div>
+    <div class="modal-field" style="margin-bottom:12px;">
+      <label>Gênero</label>
+      <select id="edit-genre">
+        <option value="">Sem categoria</option>
+        <option>Ciências Exatas</option><option>Ciências Humanas</option>
+        <option>Literatura</option><option>Tecnologia</option>
+        <option>Gestão</option><option>Saúde</option><option>Outro</option>
+      </select>
+    </div>
+    <div class="modal-field">
+      <label>Capa do Livro</label>
+      <div style="display:flex;gap:14px;align-items:flex-start;margin-top:6px;">
+        <div id="edit-cover-current" style="flex-shrink:0;"></div>
+        <div class="cover-upload-zone" style="flex:1;" onclick="document.getElementById('edit-cover-input').click()">
+          <input type="file" id="edit-cover-input" accept="image/*" onchange="previewEditCover(event)">
+          <div id="edit-cover-preview-wrap" style="text-align:center;">
+            <div style="font-size:1.4rem;margin-bottom:4px;">🖼</div>
+            <div style="font-size:.75rem;color:var(--muted);">Clique para trocar a capa</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-danger btn-sm" onclick="deleteBook()">🗑 Excluir</button>
+      <button class="btn" style="background:#eee;color:#333" onclick="closeModal('edit-modal')">Cancelar</button>
+      <button class="btn btn-accent" onclick="saveEditBook()">Salvar Alterações</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL PDF RELATÓRIO -->
+<div class="modal-backdrop" id="pdf-modal">
+  <div class="modal" style="max-width:600px;">
+    <h3>📄 Relatório de Fechamento</h3>
+    <p id="pdf-modal-subtitle">Prévia do relatório de fechamento de caixa.</p>
+    <div id="pdf-content" style="background:#fafaf9;border:1px solid var(--border);border-radius:var(--radius);padding:20px;font-size:.82rem;line-height:1.7;white-space:pre-wrap;font-family:monospace;max-height:400px;overflow-y:auto;"></div>
+    <div class="modal-actions">
+      <button class="btn" style="background:#eee;color:#333" onclick="closeModal('pdf-modal')">Fechar</button>
+      <button class="btn btn-accent" onclick="downloadPDF()">⬇ Baixar PDF</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script>
+// ══════════════════════════════════════
+//  DB
+// ══════════════════════════════════════
+const DB={
+  get(k){try{return JSON.parse(localStorage.getItem('lc_'+k))||null}catch{return null}},
+  set(k,v){localStorage.setItem('lc_'+k,JSON.stringify(v))},
+};
+
+function initDB(){
+  if(!DB.get('users')){
+    DB.set('users',[
+      {id:1,username:'admin',password:'adm123',role:'admin'},
+      {id:2,username:'atendente',password:'123',role:'atendente'},
+    ]);
+  }
+  if(!DB.get('sales'))         DB.set('sales',[]);
+  if(!DB.get('cash_closures')) DB.set('cash_closures',[]);
+  if(!DB.get('next_id'))       DB.set('next_id',{user:3,inv:6,sale:1,closure:1});
+}
+
+function nextId(type){const ids=DB.get('next_id');const v=ids[type]||1;ids[type]=v+1;DB.set('next_id',ids);return v;}
+
+// ══════════════════════════════════════
+//  AUTH
+// ══════════════════════════════════════
+let SESSION=null;
+
+function doLogin(){
+  const u=document.getElementById('luser').value.trim();
+  const p=document.getElementById('lpass').value;
+  const users=DB.get('users')||[];
+  const user=users.find(x=>x.username===u&&x.password===p);
+  if(!user){document.getElementById('login-err').style.display='block';return;}
+  SESSION={id:user.id,username:user.username,role:user.role};
+  document.getElementById('login-screen').style.display='none';
+  document.getElementById('login-err').style.display='none';
+  setupUI();
+}
+document.getElementById('lpass').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
+document.getElementById('luser').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('lpass').focus();});
+
+function doLogout(){
+  SESSION=null;
+  document.getElementById('login-screen').style.display='flex';
+  document.getElementById('luser').value='';
+  document.getElementById('lpass').value='';
+}
+
+function setupUI(){
+  document.getElementById('sf-user').textContent=SESSION.username;
+  const badge=document.getElementById('sf-badge');
+  badge.textContent=SESSION.role==='admin'?'Administrador':'Atendente';
+  badge.className='badge-role'+(SESSION.role==='admin'?'':' operator');
+  document.querySelectorAll('.admin-only').forEach(el=>{
+    el.style.display=SESSION.role==='admin'?'flex':'none';
+  });
+  switchTabById('pdv');
+  loadPDV();
+}
+
+// ══════════════════════════════════════
+//  NAVEGAÇÃO
+// ══════════════════════════════════════
+const TITLES={pdv:'PDV — Ponto de Venda',estoque:'Gestão de Estoque',financeiro:'Financeiro — Fechamento de Caixa',usuarios:'Gerenciamento de Equipe'};
+
+function switchTab(id,el){
+  document.querySelectorAll('.nav li').forEach(l=>l.classList.remove('active'));
+  el.classList.add('active');
+  switchTabById(id);
+}
+function switchTabById(id){
+  document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.getElementById('page-title').textContent=TITLES[id]||'';
+  document.querySelectorAll('.nav li').forEach(l=>{if(l.dataset.tab===id)l.classList.add('active');});
+  if(id==='pdv')        loadPDV();
+  if(id==='estoque')    loadInventoryTab();
+  if(id==='financeiro') loadFinanceiro();
+  if(id==='usuarios')   loadUsers();
+}
+
+function switchInnerTab(id,el){
+  el.closest('.tab-pane').querySelectorAll('.inner-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  el.closest('.tab-pane').querySelectorAll('.inner-pane').forEach(p=>p.style.display='none');
+  document.getElementById(id).style.display='block';
+  if(id==='est-inventario') loadInventoryTab();
+  if(id==='est-visual') renderVisual();
+}
+
+// ══════════════════════════════════════
+//  PDV VIEW TOGGLE
+// ══════════════════════════════════════
+let pdvView='list';
+function setPDVView(v){
+  pdvView=v;
+  document.getElementById('vt-grid').classList.toggle('active',v==='grid');
+  document.getElementById('vt-list').classList.toggle('active',v==='list');
+  document.getElementById('pdv-list-view').style.display=v==='list'?'block':'none';
+  document.getElementById('pdv-grid-view').style.display=v==='grid'?'block':'none';
+  renderPDV();
+}
+
+// ══════════════════════════════════════
+//  PDV
+// ══════════════════════════════════════
+let cart=[];
+let selectedPayment='dinheiro';
+
+function loadPDV(){renderPDV();renderCart();}
+
+function getFilteredPDV(){
+  const inv=DB.get('inventory')||[];
+  const q=(document.getElementById('search-pdv').value||'').toLowerCase();
+  const sort=document.getElementById('pdv-sort').value;
+  const filter=document.getElementById('pdv-filter').value;
+  let list=inv.filter(i=>
+    i.title.toLowerCase().includes(q)||i.author.toLowerCase().includes(q)
+  );
+  if(filter==='avail') list=list.filter(i=>{const c=cart.find(c=>c.id===i.id);return i.stock-(c?c.qty:0)>0;});
+  if(filter==='low')   list=list.filter(i=>{const c=cart.find(c=>c.id===i.id);return i.stock-(c?c.qty:0)<=3&&i.stock-(c?c.qty:0)>0;});
+  if(sort==='az')          list.sort((a,b)=>a.title.localeCompare(b.title));
+  if(sort==='za')          list.sort((a,b)=>b.title.localeCompare(a.title));
+  if(sort==='price-asc')   list.sort((a,b)=>a.price-b.price);
+  if(sort==='price-desc')  list.sort((a,b)=>b.price-a.price);
+  if(sort==='stock')       list.sort((a,b)=>b.stock-a.stock);
+  return list;
+}
+
+function renderPDV(){
+  const list=getFilteredPDV();
+  if(pdvView==='list'){
+    const tbody=document.getElementById('pdv-list');
+    tbody.innerHTML='';
+    list.forEach(item=>{
+      const inCart=cart.find(c=>c.id===item.id);
+      const avail=item.stock-(inCart?inCart.qty:0);
+      const tr=document.createElement('tr');
+      const coverHtml=item.cover
+        ?`<img src="${item.cover}" class="inv-cover" alt="">`
+        :`<div class="inv-cover-ph">📖</div>`;
+      tr.innerHTML=`
+        <td>${coverHtml}</td>
+        <td><strong>${esc(item.title)}</strong><br><span style="color:var(--muted);font-size:.78rem">${esc(item.author)}</span></td>
+        <td style="white-space:nowrap">R$ ${fmt(item.price)}</td>
+        <td class="${avail<=3?'stock-low':''}">${avail} u.</td>
+        <td><button class="btn btn-primary btn-sm" ${avail<=0?'disabled':''} onclick="addToCart(${item.id})">${avail<=0?'Esgotado':'+ Add'}</button></td>
+      `;
+      tbody.appendChild(tr);
+    });
+  } else {
+    const grid=document.getElementById('pdv-grid-items');
+    grid.innerHTML='';
+    list.forEach(item=>{
+      const inCart=cart.find(c=>c.id===item.id);
+      const avail=item.stock-(inCart?inCart.qty:0);
+      const div=document.createElement('div');
+      div.className='book-card';
+      div.innerHTML=`
+        ${item.cover
+          ?`<img src="${item.cover}" class="book-cover-img" alt="${esc(item.title)}">`
+          :`<div class="book-cover-placeholder">📖</div>`}
+        <div class="book-card-info">
+          <div class="book-card-title">${esc(item.title)}</div>
+          <div class="book-card-author">${esc(item.author)}</div>
+          <div class="book-card-price">R$ ${fmt(item.price)}</div>
+          <div class="book-card-stock ${avail<=3?'low':''}">${avail<=0?'Esgotado':avail+' unid.'}</div>
+          <button class="book-card-add" ${avail<=0?'disabled':''} onclick="addToCart(${item.id})">${avail<=0?'Esgotado':'+ Adicionar'}</button>
+        </div>
+      `;
+      grid.appendChild(div);
+    });
+  }
+}
+
+function addToCart(id){
+  const inv=DB.get('inventory')||[];
+  const prod=inv.find(i=>i.id===id);
+  if(!prod) return;
+  const inCart=cart.find(c=>c.id===id);
+  const allocated=inCart?inCart.qty:0;
+  if(allocated>=prod.stock){toast('Estoque insuficiente.','error');return;}
+  if(inCart) inCart.qty++;
+  else cart.push({id:prod.id,title:prod.title,price:prod.price,qty:1,cover:prod.cover||null});
+  renderCart();renderPDV();
+}
+
+function removeFromCart(id){
+  const idx=cart.findIndex(c=>c.id===id);
+  if(idx<0) return;
+  if(cart[idx].qty>1) cart[idx].qty--;
+  else cart.splice(idx,1);
+  renderCart();renderPDV();
+}
+
+function clearCart(){cart=[];renderCart();renderPDV();}
+
+function selectPayment(type,el){
+  selectedPayment=type;
+  document.querySelectorAll('.pay-opt').forEach(o=>o.classList.remove('selected'));
+  el.classList.add('selected');
+  document.getElementById('change-row').style.display=type==='dinheiro'?'flex':'none';
+  calcChange();
+}
+
+function calcChange(){
+  const total=cart.reduce((a,c)=>a+c.price*c.qty,0);
+  const received=parseFloat(document.getElementById('cash-received').value)||0;
+  const change=received-total;
+  document.getElementById('change-val').textContent='R$ '+fmt(Math.max(0,change));
+  document.getElementById('change-val').style.color=change<0?'var(--danger)':'var(--accent)';
+}
+
+function renderCart(){
+  const container=document.getElementById('cart-items-list');
+  const emptyMsg=document.getElementById('cart-empty');
+  let total=0;
+  container.innerHTML='';
+  if(cart.length===0){
+    emptyMsg.style.display='block';
+    document.getElementById('cart-badge').textContent='0';
+    document.getElementById('cart-total').textContent='0,00';
+    document.getElementById('cart-subtotal').textContent='R$ 0,00';
+    return;
+  }
+  emptyMsg.style.display='none';
+  const totalQty=cart.reduce((a,c)=>a+c.qty,0);
+  document.getElementById('cart-badge').textContent=totalQty;
+  cart.forEach(item=>{
+    const sub=item.price*item.qty;
+    total+=sub;
+    const div=document.createElement('div');
+    div.className='cart-item';
+    const coverHtml=item.cover
+      ?`<img src="${item.cover}" class="cart-item-cover" style="border-radius:3px;object-fit:cover;" alt="">`
+      :`<div class="cart-item-cover" style="background:#e8f0eb;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;">📖</div>`;
+    div.innerHTML=`
+      ${coverHtml}
+      <div class="cart-item-info">
+        <div class="cart-item-title">${esc(item.title)}</div>
+        <div class="cart-item-price">R$ ${fmt(item.price)} / un.</div>
+      </div>
+      <div class="cart-qty-ctrl">
+        <button class="cart-qty-btn" onclick="removeFromCart(${item.id})">−</button>
+        <span class="cart-qty-num">${item.qty}</span>
+        <button class="cart-qty-btn" onclick="addToCart(${item.id})">+</button>
+      </div>
+      <span class="cart-item-sub">R$ ${fmt(sub)}</span>
+      <button class="cart-remove" title="Remover item" onclick="removeItem(${item.id})">✕</button>
+    `;
+    container.appendChild(div);
+  });
+  document.getElementById('cart-total').textContent=fmt(total);
+  document.getElementById('cart-subtotal').textContent='R$ '+fmt(total);
+  calcChange();
+}
+
+function removeItem(id){cart=cart.filter(c=>c.id!==id);renderCart();renderPDV();}
+
+function finalizeSale(){
+  if(cart.length===0){toast('O carrinho está vazio.','error');return;}
+  if(selectedPayment==='dinheiro'){
+    const total=cart.reduce((a,c)=>a+c.price*c.qty,0);
+    const received=parseFloat(document.getElementById('cash-received').value)||0;
+    if(received>0&&received<total){toast('Valor recebido insuficiente para cobrir o total.','error');return;}
+  }
+  const inv=DB.get('inventory')||[];
+  for(const ci of cart){
+    const p=inv.find(i=>i.id===ci.id);
+    if(!p||p.stock<ci.qty){toast(`Estoque insuficiente: ${ci.title}`,'error');return;}
+  }
+  cart.forEach(ci=>{const p=inv.find(i=>i.id===ci.id);p.stock-=ci.qty;});
+  DB.set('inventory',inv);
+  const total=cart.reduce((a,c)=>a+c.price*c.qty,0);
+  const sales=DB.get('sales')||[];
+  sales.push({id:nextId('sale'),timestamp:new Date().toISOString(),total,operator:SESSION.username,payment:selectedPayment,status:'ABERTA',items:[...cart]});
+  DB.set('sales',sales);
+  toast(`Venda de R$ ${fmt(total)} registrada! (${selectedPayment.toUpperCase()})`,'success');
+  cart=[];
+  document.getElementById('cash-received').value='';
+  renderCart();renderPDV();
+}
+
+// ══════════════════════════════════════
+//  ESTOQUE
+// ══════════════════════════════════════
+let newCoverData=null;
+let editCoverData=null;
+
+function previewNewCover(event){
+  const file=event.target.files[0];
+  if(!file) return;
+  const reader=new FileReader();
+  reader.onload=function(e){
+    newCoverData=e.target.result;
+    const wrap=document.getElementById('new-cover-preview-wrap');
+    wrap.innerHTML=`<img src="${newCoverData}" class="cover-preview-thumb" alt="Capa"><div style="font-size:.7rem;color:var(--accent);margin-top:6px;font-weight:700">✓ Capa selecionada</div>`;
+  };
+  reader.readAsDataURL(file);
+}
+
+function previewEditCover(event){
+  const file=event.target.files[0];
+  if(!file) return;
+  const reader=new FileReader();
+  reader.onload=function(e){
+    editCoverData=e.target.result;
+    const wrap=document.getElementById('edit-cover-preview-wrap');
+    wrap.innerHTML=`<img src="${editCoverData}" class="cover-preview-thumb" alt=""><div style="font-size:.7rem;color:var(--accent);margin-top:4px;font-weight:700">✓ Nova capa</div>`;
+  };
+  reader.readAsDataURL(file);
+}
+
+function getInvFiltered(){
+  const inv=DB.get('inventory')||[];
+  const q=(document.getElementById('inv-search')?.value||'').toLowerCase();
+  const genre=document.getElementById('inv-genre-filter')?.value||'';
+  const stockF=document.getElementById('inv-stock-filter')?.value||'';
+  return inv.filter(item=>{
+    const matchQ=!q||item.title.toLowerCase().includes(q)||item.author.toLowerCase().includes(q);
+    const matchG=!genre||item.genre===genre;
+    let matchS=true;
+    if(stockF==='ok')   matchS=item.stock>3;
+    if(stockF==='low')  matchS=item.stock>0&&item.stock<=3;
+    if(stockF==='zero') matchS=item.stock===0;
+    return matchQ&&matchG&&matchS;
+  });
+}
+
+function loadInventoryTab(){
+  const list=getInvFiltered();
+  const tbody=document.getElementById('inv-list');
+  if(!tbody) return;
+  tbody.innerHTML='';
+  list.forEach(item=>{
+    const tr=document.createElement('tr');
+    const coverHtml=item.cover
+      ?`<img src="${item.cover}" class="inv-cover" alt="">`
+      :`<div class="inv-cover-ph">📖</div>`;
+    tr.innerHTML=`
+      <td>${coverHtml}</td>
+      <td style="color:var(--muted)">${item.id}</td>
+      <td><strong>${esc(item.title)}</strong></td>
+      <td>${esc(item.author)}</td>
+      <td><span class="mark-tag" style="background:#f5f0ff;color:#7a3fa0;font-size:.7rem;">${esc(item.genre||'—')}</span></td>
+      <td><input type="number" id="ep-${item.id}" value="${item.price}" step="0.01" min="0" style="width:90px;text-align:right"></td>
+      <td><input type="number" id="es-${item.id}" value="${item.stock}" min="0" style="width:70px;text-align:center" class="${item.stock<=3?'stock-low':''}"></td>
+      <td style="text-align:center;white-space:nowrap;">
+        <button class="btn btn-accent btn-sm" onclick="saveBook(${item.id})" style="margin-right:4px;">💾 Salvar</button>
+        <button class="btn-edit" onclick="openEditModal(${item.id})">✏️ Editar</button>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function saveBook(id){
+  const price=parseFloat(document.getElementById(`ep-${id}`).value);
+  const stock=parseInt(document.getElementById(`es-${id}`).value);
+  if(isNaN(price)||isNaN(stock)){toast('Valores inválidos.','error');return;}
+  const inv=DB.get('inventory')||[];
+  const item=inv.find(i=>i.id===id);
+  if(!item) return;
+  item.price=price;item.stock=stock;
+  DB.set('inventory',inv);
+  toast('Alterações salvas.','success');
+  loadInventoryTab();
+}
+
+function openEditModal(id){
+  const inv=DB.get('inventory')||[];
+  const item=inv.find(i=>i.id===id);
+  if(!item) return;
+  editCoverData=null;
+  document.getElementById('edit-id').value=id;
+  document.getElementById('edit-title').value=item.title;
+  document.getElementById('edit-author').value=item.author;
+  document.getElementById('edit-price').value=item.price;
+  document.getElementById('edit-stock').value=item.stock;
+  document.getElementById('edit-genre').value=item.genre||'';
+  document.getElementById('edit-cover-preview-wrap').innerHTML=`<div style="font-size:1.4rem;margin-bottom:4px;">🖼</div><div style="font-size:.75rem;color:var(--muted);">Clique para trocar a capa</div>`;
+  const curr=document.getElementById('edit-cover-current');
+  curr.innerHTML=item.cover
+    ?`<img src="${item.cover}" class="cover-preview-thumb" alt="Capa atual"><div style="font-size:.68rem;color:var(--muted);margin-top:4px;text-align:center;">Atual</div>`
+    :`<div style="width:80px;height:106px;background:#e8f0eb;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:2rem;">📖</div><div style="font-size:.68rem;color:var(--muted);margin-top:4px;text-align:center;">Sem capa</div>`;
+  document.getElementById('edit-modal').classList.add('open');
+}
+
+function saveEditBook(){
+  const id=parseInt(document.getElementById('edit-id').value);
+  const title=document.getElementById('edit-title').value.trim();
+  const author=document.getElementById('edit-author').value.trim();
+  const price=parseFloat(document.getElementById('edit-price').value);
+  const stock=parseInt(document.getElementById('edit-stock').value);
+  const genre=document.getElementById('edit-genre').value;
+  if(!title||!author||isNaN(price)||isNaN(stock)){toast('Preencha todos os campos.','error');return;}
+  const inv=DB.get('inventory')||[];
+  const item=inv.find(i=>i.id===id);
+  if(!item){closeModal('edit-modal');return;}
+  item.title=title;item.author=author;item.price=price;item.stock=stock;item.genre=genre;
+  if(editCoverData) item.cover=editCoverData;
+  DB.set('inventory',inv);
+  closeModal('edit-modal');
+  toast(`"${title}" atualizado com sucesso.`,'success');
+  loadInventoryTab();
+}
+
+function deleteBook(){
+  const id=parseInt(document.getElementById('edit-id').value);
+  const inv=DB.get('inventory')||[];
+  const item=inv.find(i=>i.id===id);
+  if(!item) return;
+  if(!confirm(`Excluir "${item.title}" do acervo? Esta ação não pode ser desfeita.`)) return;
+  const newInv=inv.filter(i=>i.id!==id);
+  DB.set('inventory',newInv);
+  closeModal('edit-modal');
+  toast(`"${item.title}" removido do acervo.`,'success');
+  loadInventoryTab();
+}
+
+function addBook(){
+  const title=document.getElementById('new-title').value.trim();
+  const author=document.getElementById('new-author').value.trim();
+  const price=parseFloat(document.getElementById('new-price').value);
+  const stock=parseInt(document.getElementById('new-stock').value);
+  const genre=document.getElementById('new-genre').value;
+  if(!title||!author||isNaN(price)||isNaN(stock)){toast('Preencha todos os campos obrigatórios.','error');return;}
+  const inv=DB.get('inventory')||[];
+  inv.push({id:nextId('inv'),title,author,price,stock,genre,cover:newCoverData||null});
+  DB.set('inventory',inv);
+  ['new-title','new-author','new-price','new-stock'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('new-genre').value='';
+  document.getElementById('new-cover-preview-wrap').innerHTML=`<div style="font-size:2rem;margin-bottom:6px;">📖</div><div style="font-size:.78rem;color:var(--muted);">Clique para selecionar a capa<br><span style="font-size:.7rem;opacity:.7;">JPG, PNG, WEBP</span></div>`;
+  newCoverData=null;
+  toast(`"${title}" cadastrado no acervo.`,'success');
+}
+
+// VITRINE VISUAL
+function renderVisual(){
+  const inv=DB.get('inventory')||[];
+  const q=(document.getElementById('vis-search')?.value||'').toLowerCase();
+  const genre=document.getElementById('vis-genre')?.value||'';
+  const list=inv.filter(i=>{
+    const matchQ=!q||i.title.toLowerCase().includes(q)||i.author.toLowerCase().includes(q);
+    const matchG=!genre||i.genre===genre;
+    return matchQ&&matchG;
+  });
+  const grid=document.getElementById('vis-grid');
+  if(!grid) return;
+  grid.innerHTML='';
+  list.forEach(item=>{
+    const div=document.createElement('div');
+    div.className='book-card';
+    div.innerHTML=`
+      ${item.cover
+        ?`<img src="${item.cover}" class="book-cover-img" alt="${esc(item.title)}">`
+        :`<div class="book-cover-placeholder">📖</div>`}
+      <div class="book-card-info">
+        <div class="book-card-title">${esc(item.title)}</div>
+        <div class="book-card-author">${esc(item.author)}</div>
+        ${item.genre?`<div style="font-size:.68rem;color:#7a3fa0;margin-top:3px;font-weight:600;">${esc(item.genre)}</div>`:''}
+        <div class="book-card-price">R$ ${fmt(item.price)}</div>
+        <div class="book-card-stock ${item.stock<=3?'low':''}">${item.stock<=0?'Esgotado':item.stock+' em estoque'}</div>
+      </div>
+    `;
+    grid.appendChild(div);
+  });
+}
+
+// ══════════════════════════════════════
+//  FINANCEIRO
+// ══════════════════════════════════════
+function loadFinanceiro(){
+  const sales=(DB.get('sales')||[]).filter(s=>s.status==='ABERTA');
+  document.getElementById('m-count').textContent=sales.length;
+  document.getElementById('m-rev').textContent=fmt(sales.reduce((a,s)=>a+s.total,0));
+
+  const hist=DB.get('cash_closures')||[];
+  const tbody=document.getElementById('hist-list');
+  tbody.innerHTML='';
+  if(hist.length===0){
+    tbody.innerHTML='<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:20px">Nenhum fechamento registrado.</td></tr>';
+    return;
+  }
+  [...hist].reverse().forEach(c=>{
+    const tr=document.createElement('tr');
+    const payLabel={dinheiro:'💵 Dinheiro',cartao:'💳 Cartão',pix:'⚡ PIX',misto:'🔀 Misto'}[c.payment_summary||'misto']||'—';
+    tr.innerHTML=`
+      <td>${new Date(c.timestamp).toLocaleString('pt-BR')}</td>
+      <td>${c.sales_count} venda${c.sales_count!==1?'s':''}</td>
+      <td style="color:var(--accent);font-weight:700">R$ ${fmt(c.total_revenue)}</td>
+      <td>${payLabel}</td>
+      <td>
+        <span class="mark-tag">${esc(c.closed_by)}</span>
+      </td>
+      <td>
+        <button class="btn-pdf" onclick="openPDFModal(${c.id})" title="Gerar relatório PDF">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10,9 9,9 8,9"/></svg>
+          PDF
+        </button>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function openCloseModal(){
+  const sales=(DB.get('sales')||[]).filter(s=>s.status==='ABERTA');
+  if(sales.length===0){toast('Nenhuma venda em aberto.','error');return;}
+  const rev=sales.reduce((a,s)=>a+s.total,0);
+  document.getElementById('close-modal-body').textContent=
+    `Serão consolidadas ${sales.length} venda(s) totalizando R$ ${fmt(rev)}. Essa ação não pode ser desfeita.`;
+  document.getElementById('close-modal').classList.add('open');
+}
+
+function closeRegister(){
+  const allSales=DB.get('sales')||[];
+  const open=allSales.filter(s=>s.status==='ABERTA');
+  if(open.length===0){toast('Nenhuma venda em aberto.','error');closeModal('close-modal');return;}
+  const rev=open.reduce((a,s)=>a+s.total,0);
+  allSales.forEach(s=>{if(s.status==='ABERTA')s.status='FECHADA';});
+  DB.set('sales',allSales);
+  // Resumo de pagamento
+  const payCount={};
+  open.forEach(s=>{const p=s.payment||'dinheiro';payCount[p]=(payCount[p]||0)+1;});
+  const dominant=Object.keys(payCount).reduce((a,b)=>payCount[a]>payCount[b]?a:b,'misto');
+  const hist=DB.get('cash_closures')||[];
+  hist.push({
+    id:nextId('closure'),
+    timestamp:new Date().toISOString(),
+    sales_count:open.length,
+    total_revenue:rev,
+    closed_by:SESSION.username,
+    payment_summary:Object.keys(payCount).length>1?'misto':dominant,
+    sales_detail:open.map(s=>({id:s.id,timestamp:s.timestamp,total:s.total,payment:s.payment,items:s.items||[]}))
+  });
+  DB.set('cash_closures',hist);
+  closeModal('close-modal');
+  toast(`Caixa fechado. ${open.length} venda(s) — R$ ${fmt(rev)}.`,'success');
+  loadFinanceiro();
+}
+
+// GERAÇÃO DE PDF
+let currentPDFClosure=null;
+
+function openPDFModal(closureId){
+  const hist=DB.get('cash_closures')||[];
+  const c=hist.find(h=>h.id===closureId);
+  if(!c){toast('Fechamento não encontrado.','error');return;}
+  currentPDFClosure=c;
+  document.getElementById('pdf-modal-subtitle').textContent=
+    `Relatório de fechamento — ${new Date(c.timestamp).toLocaleString('pt-BR')}`;
+
+  const lines=[];
+  lines.push('══════════════════════════════════════');
+  lines.push('         LIVROS & CIA — RELATÓRIO');
+  lines.push('    Fechamento de Caixa');
+  lines.push('══════════════════════════════════════');
+  lines.push('');
+  lines.push(`Data/Hora : ${new Date(c.timestamp).toLocaleString('pt-BR')}`);
+  lines.push(`Responsável: ${c.closed_by}`);
+  lines.push(`Total de Vendas: ${c.sales_count}`);
+  const payLabel={dinheiro:'Dinheiro',cartao:'Cartão',pix:'PIX',misto:'Misto'}[c.payment_summary||'misto']||'—';
+  lines.push(`Pagamento predominante: ${payLabel}`);
+  lines.push('');
+  lines.push('──────────────────────────────────────');
+  lines.push('DETALHAMENTO DAS VENDAS:');
+  lines.push('──────────────────────────────────────');
+  if(c.sales_detail&&c.sales_detail.length>0){
+    c.sales_detail.forEach((s,i)=>{
+      lines.push('');
+      lines.push(`  Venda #${s.id} — ${new Date(s.timestamp).toLocaleTimeString('pt-BR')} — ${(s.payment||'?').toUpperCase()}`);
+      if(s.items&&s.items.length>0){
+        s.items.forEach(it=>{
+          lines.push(`    • ${it.title} (x${it.qty}) — R$ ${fmt(it.price*it.qty)}`);
+        });
+      }
+      lines.push(`    Subtotal: R$ ${fmt(s.total)}`);
+    });
+  } else {
+    lines.push('  (sem detalhamento de itens disponível)');
+  }
+  lines.push('');
+  lines.push('══════════════════════════════════════');
+  lines.push(`FATURAMENTO TOTAL: R$ ${fmt(c.total_revenue)}`);
+  lines.push('══════════════════════════════════════');
+  lines.push('');
+  lines.push(`Relatório gerado em: ${new Date().toLocaleString('pt-BR')}`);
+  lines.push('Sistema: Livros & CIA — Gestão de Livraria');
+
+  document.getElementById('pdf-content').textContent=lines.join('\n');
+  document.getElementById('pdf-modal').classList.add('open');
+}
+
+function downloadPDF(){
+  if(!currentPDFClosure){return;}
+  const c=currentPDFClosure;
+  const content=document.getElementById('pdf-content').textContent;
+  // Gerar PDF via HTML/CSS impresso
+  const w=window.open('','_blank','width=700,height=900');
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8">
+  <title>Relatório — Fechamento ${c.id}</title>
+  <style>
+    body{font-family:'Courier New',monospace;font-size:12px;line-height:1.6;padding:30px 40px;color:#111;background:#fff;}
+    pre{white-space:pre-wrap;word-break:break-word;}
+    @media print{body{padding:10mm 15mm;}}
+  </style></head><body>
+  <pre>${content.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</pre>
+  <script>setTimeout(()=>window.print(),400);<\/script>
+  </body></html>`);
+  w.document.close();
+}
+
+// ══════════════════════════════════════
+//  USUÁRIOS
+// ══════════════════════════════════════
+function loadUsers(){
+  const users=DB.get('users')||[];
+  const tbody=document.getElementById('users-list');
+  tbody.innerHTML='';
+  users.forEach(u=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`
+      <td><strong>${esc(u.username)}</strong></td>
+      <td><span class="mark-tag" style="${u.role==='admin'?'':'background:#f0f0ef;color:#666'}">${u.role==='admin'?'Administrador':'Atendente'}</span></td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function createUser(){
+  const username=document.getElementById('new-uname').value.trim();
+  const password=document.getElementById('new-upass').value.trim();
+  if(!username||!password){toast('Preencha usuário e senha.','error');return;}
+  const users=DB.get('users')||[];
+  if(users.find(u=>u.username===username)){toast('Usuário já existe.','error');return;}
+  users.push({id:nextId('user'),username,password,role:'atendente'});
+  DB.set('users',users);
+  document.getElementById('new-uname').value='';
+  document.getElementById('new-upass').value='';
+  toast(`Conta de "${username}" criada com sucesso.`,'success');
+  loadUsers();
+}
+
+// ══════════════════════════════════════
+//  HELPERS
+// ══════════════════════════════════════
+function fmt(v){return Number(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function esc(s){const d=document.createElement('div');d.appendChild(document.createTextNode(s||''));return d.innerHTML;}
+
+function toast(msg,type='success'){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.className='';
+  void t.offsetWidth;
+  t.classList.add('show',type);
+  clearTimeout(t._t);
+  t._t=setTimeout(()=>t.classList.remove('show'),3200);
+}
+
+function openModal(id){document.getElementById(id).classList.add('open');}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+
+// Fechar modais ao clicar no backdrop
+['close-modal','edit-modal','pdf-modal'].forEach(id=>{
+  document.getElementById(id).addEventListener('click',function(e){
+    if(e.target===this) closeModal(id);
+  });
+});
+
+// Clock
+setInterval(()=>{document.getElementById('clock').textContent=new Date().toLocaleTimeString('pt-BR');},1000);
+
+// Init
+initDB();
+</script>
+</body>
+</html>
